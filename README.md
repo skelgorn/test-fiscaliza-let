@@ -128,6 +128,7 @@ Este item **sera avaliado**. O codigo deve demonstrar boas praticas de seguranca
 |-----|--------|
 | Leticia | `leticia` |
 | Ylan | `ylan` |
+| Pedro | `pedro` |
 
 ---
 
