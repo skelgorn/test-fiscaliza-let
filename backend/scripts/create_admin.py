@@ -5,15 +5,16 @@ from sqlalchemy.orm import Session
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
+from app.core.config import settings
 from app.core.security import get_password_hash
 from app.db.session import SessionLocal
 from app.models.usuario import Usuario
 
 
 DEFAULT_ADMIN = {
-    "nome": "Admin Fiscaliza",
-    "email": "admin@fiscaliza.local",
-    "senha": "Admin@123",
+    "nome": settings.DEFAULT_ADMIN_NAME,
+    "email": settings.DEFAULT_ADMIN_EMAIL,
+    "senha": settings.DEFAULT_ADMIN_PASSWORD,
 }
 
 
@@ -43,7 +44,7 @@ def main() -> None:
     if created:
         print("Admin inicial criado com sucesso.")
         print(f"Email: {DEFAULT_ADMIN['email']}")
-        print(f"Senha: {DEFAULT_ADMIN['senha']}")
+        print("Senha carregada da configuracao local do ambiente.")
     else:
         print("Admin inicial ja existe.")
 
