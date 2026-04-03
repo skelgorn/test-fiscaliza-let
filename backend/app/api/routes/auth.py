@@ -5,7 +5,8 @@ from app.core.security import (
     create_access_token,
     create_refresh_token,
     decode_token,
-    get_current_user,
+    bearer_scheme,
+    revoke_token_payload,
     verify_password,
 )
 from app.core.rate_limit import limiter
@@ -62,6 +63,24 @@ def refresh_token(
 
 
 @router.post("/logout")
-def logout(_: Usuario = Depends(get_current_user)) -> dict[str, str]:
-    # JWT stateless: o cliente descarta o token localmente.
+def logout(
+    credentials=Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Autenticacao necessaria.",
+        )
+
+    payload = decode_token(credentials.credentials, expected_type="access", allow_revoked=True)
+    email = payload["sub"]
+    user = db.query(Usuario).filter(Usuario.email == email, Usuario.ativo.is_(True)).first()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuario nao encontrado ou inativo.",
+        )
+
+    revoke_token_payload(payload)
     return {"detail": "Logout realizado com sucesso."}

@@ -21,6 +21,22 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8000',
 })
 
+function notifyAuthExpired() {
+  clearTokens()
+  window.dispatchEvent(new Event('auth:expired'))
+}
+
+type ApiDetail =
+  | string
+  | {
+      msg?: string
+      loc?: Array<string | number>
+    }
+  | Array<{
+      msg?: string
+      loc?: Array<string | number>
+    }>
+
 api.interceptors.request.use((config) => {
   const token = getStoredAccessToken()
   if (token) {
@@ -34,23 +50,33 @@ let refreshPromise: Promise<string | null> | null = null
 async function refreshAccessToken() {
   const refreshToken = getStoredRefreshToken()
   if (!refreshToken) {
-    clearTokens()
+    notifyAuthExpired()
     return null
   }
 
-  const response = await axios.post<TokenResponse>(
-    `${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/auth/refresh`,
-    { refresh_token: refreshToken },
-  )
+  try {
+    const response = await axios.post<TokenResponse>(
+      `${import.meta.env.VITE_API_URL ?? 'http://localhost:8000'}/auth/refresh`,
+      { refresh_token: refreshToken },
+    )
 
-  storeTokens(response.data.access_token, response.data.refresh_token)
-  return response.data.access_token
+    storeTokens(response.data.access_token, response.data.refresh_token)
+    return response.data.access_token
+  } catch {
+    notifyAuthExpired()
+    return null
+  }
 }
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
+    const requestUrl = String(originalRequest?.url ?? '')
+
+    if (requestUrl.includes('/auth/login') || requestUrl.includes('/auth/refresh')) {
+      return Promise.reject(error)
+    }
 
     if (error.response?.status !== 401 || originalRequest?._retry) {
       return Promise.reject(error)
@@ -137,4 +163,31 @@ export async function fetchPrioridades() {
     },
   })
   return response.data.items
+}
+
+export function getApiErrorMessage(error: unknown, fallback: string) {
+  if (!axios.isAxiosError(error)) {
+    return fallback
+  }
+
+  const detail = error.response?.data?.detail as ApiDetail | undefined
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail
+  }
+
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0]
+    if (first?.msg && first.loc?.length) {
+      return `${String(first.loc[first.loc.length - 1])}: ${first.msg}`
+    }
+    if (first?.msg) {
+      return first.msg
+    }
+  }
+
+  if (detail && typeof detail === 'object' && 'msg' in detail && typeof detail.msg === 'string') {
+    return detail.msg
+  }
+
+  return fallback
 }

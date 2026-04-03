@@ -20,6 +20,7 @@ import {
   fetchOcorrenciaById,
   fetchOcorrencias,
   fetchPrioridades,
+  getApiErrorMessage,
   updateOcorrencia,
   updateOcorrenciaStatus,
 } from '../lib/api'
@@ -95,15 +96,17 @@ export function OcorrenciasPage() {
 
     try {
       if (selected) {
-        await updateOcorrencia(selected.id, values)
+        const updateValues = { ...values }
+        delete updateValues.data_abertura
+        await updateOcorrencia(selected.id, updateValues)
         setSuccessMessage('Ocorrencia atualizada com sucesso.')
       } else {
         await createOcorrencia(values)
         setSuccessMessage('Ocorrencia criada com sucesso.')
       }
       await loadPage()
-    } catch {
-      setDialogError('Nao foi possivel salvar a ocorrencia.')
+    } catch (error) {
+      setDialogError(getApiErrorMessage(error, 'Nao foi possivel salvar a ocorrencia.'))
       throw new Error('save failed')
     }
   }
@@ -119,8 +122,8 @@ export function OcorrenciasPage() {
       await updateOcorrenciaStatus(selected.id, values)
       setSuccessMessage('Status atualizado com sucesso.')
       await loadPage()
-    } catch {
-      setDialogError('Nao foi possivel atualizar o status.')
+    } catch (error) {
+      setDialogError(getApiErrorMessage(error, 'Nao foi possivel atualizar o status.'))
       throw new Error('status failed')
     }
   }

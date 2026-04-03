@@ -3,6 +3,8 @@ from datetime import datetime
 
 
 CPF_DIGITS_RE = re.compile(r"\D")
+SCRIPT_TAG_RE = re.compile(r"<script\b[^>]*>.*?</script>", re.IGNORECASE | re.DOTALL)
+HTML_TAG_RE = re.compile(r"<[^>]+>")
 
 
 def sanitize_digits(value: str) -> str:
@@ -41,4 +43,7 @@ def validate_closing_date(
 
 
 def sanitize_text(value: str) -> str:
-    return " ".join((value or "").split()).strip()
+    sanitized = value or ""
+    sanitized = SCRIPT_TAG_RE.sub("", sanitized)
+    sanitized = HTML_TAG_RE.sub("", sanitized)
+    return " ".join(sanitized.split()).strip()

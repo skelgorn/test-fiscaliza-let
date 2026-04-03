@@ -2,6 +2,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.models.categoria import Categoria
+from app.models.ocorrencia import Ocorrencia
 from app.models.prioridade import Prioridade
 from app.schemas.reference import (
     CategoriaCreate,
@@ -69,6 +70,17 @@ def delete_categoria(db: Session, categoria_id: int) -> None:
     if categoria is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoria nao encontrada.")
 
+    has_dependencies = (
+        db.query(Ocorrencia.id)
+        .filter(Ocorrencia.categoria_id == categoria_id)
+        .first()
+    )
+    if has_dependencies:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Categoria possui ocorrencias vinculadas e nao pode ser removida.",
+        )
+
     db.delete(categoria)
     db.commit()
 
@@ -135,6 +147,17 @@ def delete_prioridade(db: Session, prioridade_id: int) -> None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Prioridade nao encontrada.",
+        )
+
+    has_dependencies = (
+        db.query(Ocorrencia.id)
+        .filter(Ocorrencia.prioridade_id == prioridade_id)
+        .first()
+    )
+    if has_dependencies:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Prioridade possui ocorrencias vinculadas e nao pode ser removida.",
         )
 
     db.delete(prioridade)

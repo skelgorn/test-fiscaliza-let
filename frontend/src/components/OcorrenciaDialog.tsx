@@ -15,10 +15,17 @@ import { z } from 'zod'
 import type { Categoria, Ocorrencia, OcorrenciaFormValues, Prioridade } from '../types/api'
 
 const schema = z.object({
-  cpf_cidadao: z.string().min(11).max(14),
-  descricao: z.string().min(5),
-  categoria_id: z.coerce.number().positive(),
-  prioridade_id: z.coerce.number().positive(),
+  cpf_cidadao: z
+    .string()
+    .min(11, 'O CPF deve ter ao menos 11 caracteres.')
+    .max(14, 'O CPF deve ter no maximo 14 caracteres.'),
+  descricao: z
+    .string()
+    .trim()
+    .min(5, 'A descricao deve ter pelo menos 5 caracteres.'),
+  categoria_id: z.coerce.number().positive('Selecione uma categoria.'),
+  prioridade_id: z.coerce.number().positive('Selecione uma prioridade.'),
+  data_abertura: z.string().optional().nullable(),
   data_encerramento: z.string().optional().nullable(),
 })
 
@@ -55,6 +62,7 @@ export function OcorrenciaDialog({
       descricao: initialValue?.descricao ?? '',
       categoria_id: initialValue?.categoria.id ?? categorias[0]?.id ?? 0,
       prioridade_id: initialValue?.prioridade.id ?? prioridades[0]?.id ?? 0,
+      data_abertura: initialValue?.data_abertura ? initialValue.data_abertura.slice(0, 16) : '',
       data_encerramento: initialValue?.data_encerramento
         ? initialValue.data_encerramento.slice(0, 16)
         : '',
@@ -129,6 +137,19 @@ export function OcorrenciaDialog({
             />
           </Stack>
           <Controller
+            name="data_abertura"
+            control={control}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                label="Data de abertura"
+                type="datetime-local"
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+              />
+            )}
+          />
+          <Controller
             name="data_encerramento"
             control={control}
             render={({ field }) => (
@@ -152,6 +173,8 @@ export function OcorrenciaDialog({
               ...values,
               categoria_id: Number(values.categoria_id),
               prioridade_id: Number(values.prioridade_id),
+              data_abertura: values.data_abertura || null,
+              data_encerramento: values.data_encerramento || null,
             })
             handleClose()
           })}

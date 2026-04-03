@@ -82,6 +82,7 @@ export interface OcorrenciaFormValues {
   descricao: string
   categoria_id: number
   prioridade_id: number
+  data_abertura?: string | null
   data_encerramento?: string | null
 }
 

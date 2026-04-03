@@ -25,6 +25,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  useEffect(() => {
+    function handleAuthExpired() {
+      setAccessToken(null)
+      setIsBooting(false)
+    }
+
+    window.addEventListener('auth:expired', handleAuthExpired)
+    return () => window.removeEventListener('auth:expired', handleAuthExpired)
+  }, [])
+
   async function login(values: LoginFormValues) {
     const tokens = await loginRequest(values)
     storeTokens(tokens.access_token, tokens.refresh_token)

@@ -23,17 +23,17 @@ const schema = z.object({
     'Fechada',
     'Cancelada',
   ]),
-  observacao: z.string().max(255).optional(),
+  observacao: z.string().max(255, 'A observacao pode ter no maximo 255 caracteres.').optional(),
 })
 
-const statusOptions: StatusValue[] = [
-  'Aberta',
-  'Em Analise',
-  'Em Andamento',
-  'Resolvida',
-  'Fechada',
-  'Cancelada',
-]
+const nextStatusMap: Record<StatusValue, StatusValue[]> = {
+  Aberta: ['Em Analise', 'Cancelada'],
+  'Em Analise': ['Em Andamento'],
+  'Em Andamento': ['Resolvida'],
+  Resolvida: ['Fechada'],
+  Fechada: [],
+  Cancelada: [],
+}
 
 export function StatusDialog({
   open,
@@ -50,10 +50,12 @@ export function StatusDialog({
   loading: boolean
   errorMessage: string | null
 }) {
+  const nextStatusOptions = ocorrencia ? nextStatusMap[ocorrencia.status] : []
+
   const { control, handleSubmit, reset } = useForm<StatusFormValues>({
     resolver: zodResolver(schema),
     values: {
-      status: ocorrencia?.status ?? 'Aberta',
+      status: nextStatusOptions[0] ?? ocorrencia?.status ?? 'Aberta',
       observacao: '',
     },
   })
@@ -64,12 +66,15 @@ export function StatusDialog({
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
+          {!nextStatusOptions.length && ocorrencia ? (
+            <Alert severity="info">Esta ocorrencia ja esta em um status terminal.</Alert>
+          ) : null}
           <Controller
             name="status"
             control={control}
             render={({ field }) => (
-              <TextField {...field} select label="Novo status" fullWidth>
-                {statusOptions.map((status) => (
+              <TextField {...field} select label="Novo status" fullWidth disabled={!nextStatusOptions.length}>
+                {nextStatusOptions.map((status) => (
                   <MenuItem key={status} value={status}>
                     {status}
                   </MenuItem>
@@ -97,7 +102,7 @@ export function StatusDialog({
         </Button>
         <Button
           variant="contained"
-          disabled={loading}
+          disabled={loading || !nextStatusOptions.length}
           onClick={handleSubmit(async (values) => {
             await onSubmit(values)
             reset()

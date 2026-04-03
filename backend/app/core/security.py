@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 import bcrypt
 from fastapi import Depends, HTTPException, status
@@ -11,6 +12,7 @@ from app.db.session import get_db
 from app.models.usuario import Usuario
 
 bearer_scheme = HTTPBearer(auto_error=False)
+revoked_tokens: dict[str, int] = {}
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -25,7 +27,12 @@ def get_password_hash(password: str) -> str:
 
 def _create_token(subject: str, expires_delta: timedelta, token_type: str) -> str:
     expire = datetime.now(timezone.utc) + expires_delta
-    payload = {"sub": subject, "exp": expire, "type": token_type}
+    payload = {
+        "sub": subject,
+        "exp": expire,
+        "type": token_type,
+        "jti": str(uuid4()),
+    }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -45,7 +52,7 @@ def create_refresh_token(subject: str) -> str:
     )
 
 
-def decode_token(token: str, expected_type: str) -> dict:
+def decode_token(token: str, expected_type: str, allow_revoked: bool = False) -> dict:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Token invalido ou expirado.",
@@ -66,7 +73,38 @@ def decode_token(token: str, expected_type: str) -> dict:
     if not subject or token_type != expected_type:
         raise credentials_exception
 
+    token_id = payload.get("jti")
+    if not token_id:
+        raise credentials_exception
+
+    if not allow_revoked and is_token_revoked(token_id):
+        raise credentials_exception
+
     return payload
+
+
+def revoke_token(token: str, expected_type: str) -> None:
+    payload = decode_token(token, expected_type=expected_type)
+    revoke_token_payload(payload)
+
+
+def revoke_token_payload(payload: dict) -> None:
+    token_id = payload["jti"]
+    expires_at = int(payload["exp"])
+    revoked_tokens[token_id] = expires_at
+    cleanup_revoked_tokens()
+
+
+def is_token_revoked(token_id: str) -> bool:
+    cleanup_revoked_tokens()
+    return token_id in revoked_tokens
+
+
+def cleanup_revoked_tokens() -> None:
+    now = int(datetime.now(timezone.utc).timestamp())
+    expired_ids = [token_id for token_id, exp in revoked_tokens.items() if exp <= now]
+    for token_id in expired_ids:
+        revoked_tokens.pop(token_id, None)
 
 
 def get_current_user(

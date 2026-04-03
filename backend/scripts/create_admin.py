@@ -18,10 +18,14 @@ DEFAULT_ADMIN = {
 }
 
 
-def create_admin(db: Session) -> bool:
+def create_admin(db: Session) -> str:
     existing_user = db.query(Usuario).filter(Usuario.email == DEFAULT_ADMIN["email"]).first()
     if existing_user is not None:
-        return False
+        existing_user.nome = DEFAULT_ADMIN["nome"]
+        existing_user.senha_hash = get_password_hash(DEFAULT_ADMIN["senha"])
+        existing_user.ativo = True
+        db.commit()
+        return "updated"
 
     admin = Usuario(
         nome=DEFAULT_ADMIN["nome"],
@@ -31,22 +35,24 @@ def create_admin(db: Session) -> bool:
     )
     db.add(admin)
     db.commit()
-    return True
+    return "created"
 
 
 def main() -> None:
     db = SessionLocal()
     try:
-        created = create_admin(db)
+        result = create_admin(db)
     finally:
         db.close()
 
-    if created:
+    if result == "created":
         print("Admin inicial criado com sucesso.")
         print(f"Email: {DEFAULT_ADMIN['email']}")
         print("Senha carregada da configuracao local do ambiente.")
     else:
-        print("Admin inicial ja existe.")
+        print("Admin inicial atualizado com sucesso.")
+        print(f"Email: {DEFAULT_ADMIN['email']}")
+        print("Senha carregada da configuracao local do ambiente.")
 
 
 if __name__ == "__main__":
