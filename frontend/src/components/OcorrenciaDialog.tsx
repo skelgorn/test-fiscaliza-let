@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Alert,
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -9,10 +10,27 @@ import {
   MenuItem,
   Stack,
   TextField,
+  Typography,
 } from '@mui/material'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import type { Categoria, Ocorrencia, OcorrenciaFormValues, Prioridade } from '../types/api'
+
+function formatLocalDateTime(value: string | null | undefined) {
+  if (!value) {
+    return '-'
+  }
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return 'Registrada automaticamente ao salvar.'
+  }
+
+  return new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(date)
+}
 
 const schema = z.object({
   cpf_cidadao: z
@@ -25,8 +43,6 @@ const schema = z.object({
     .min(5, 'A descricao deve ter pelo menos 5 caracteres.'),
   categoria_id: z.coerce.number().positive('Selecione uma categoria.'),
   prioridade_id: z.coerce.number().positive('Selecione uma prioridade.'),
-  data_abertura: z.string().optional().nullable(),
-  data_encerramento: z.string().optional().nullable(),
 })
 
 type OcorrenciaDialogValues = z.input<typeof schema>
@@ -62,10 +78,6 @@ export function OcorrenciaDialog({
       descricao: initialValue?.descricao ?? '',
       categoria_id: initialValue?.categoria.id ?? categorias[0]?.id ?? 0,
       prioridade_id: initialValue?.prioridade.id ?? prioridades[0]?.id ?? 0,
-      data_abertura: initialValue?.data_abertura ? initialValue.data_abertura.slice(0, 16) : '',
-      data_encerramento: initialValue?.data_encerramento
-        ? initialValue.data_encerramento.slice(0, 16)
-        : '',
     },
   })
 
@@ -80,6 +92,46 @@ export function OcorrenciaDialog({
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
+          {initialValue ? (
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <Box
+                sx={{
+                  flex: 1,
+                  px: 2,
+                  py: 1.5,
+                  borderRadius: 3,
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  backgroundColor: 'rgba(15, 23, 42, 0.02)',
+                }}
+              >
+                <Typography variant="caption" color="text.secondary">
+                  Data de abertura
+                </Typography>
+                <Typography sx={{ mt: 0.5, fontWeight: 600 }}>
+                  {formatLocalDateTime(initialValue.data_abertura)}
+                </Typography>
+              </Box>
+              <Box
+                sx={{
+                  flex: 1,
+                  px: 2,
+                  py: 1.5,
+                  borderRadius: 3,
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  backgroundColor: 'rgba(15, 23, 42, 0.02)',
+                }}
+              >
+                <Typography variant="caption" color="text.secondary">
+                  Data de encerramento
+                </Typography>
+                <Typography sx={{ mt: 0.5, fontWeight: 600 }}>
+                  {formatLocalDateTime(initialValue.data_encerramento)}
+                </Typography>
+              </Box>
+            </Stack>
+          ) : null}
           <Controller
             name="cpf_cidadao"
             control={control}
@@ -136,32 +188,6 @@ export function OcorrenciaDialog({
               )}
             />
           </Stack>
-          <Controller
-            name="data_abertura"
-            control={control}
-            render={({ field }) => (
-              <TextField
-                {...field}
-                label="Data de abertura"
-                type="datetime-local"
-                InputLabelProps={{ shrink: true }}
-                fullWidth
-              />
-            )}
-          />
-          <Controller
-            name="data_encerramento"
-            control={control}
-            render={({ field }) => (
-              <TextField
-                {...field}
-                label="Data de encerramento"
-                type="datetime-local"
-                InputLabelProps={{ shrink: true }}
-                fullWidth
-              />
-            )}
-          />
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3 }}>
@@ -173,8 +199,6 @@ export function OcorrenciaDialog({
               ...values,
               categoria_id: Number(values.categoria_id),
               prioridade_id: Number(values.prioridade_id),
-              data_abertura: values.data_abertura || null,
-              data_encerramento: values.data_encerramento || null,
             })
             handleClose()
           })}

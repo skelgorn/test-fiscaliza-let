@@ -145,6 +145,10 @@ export async function updateOcorrenciaStatus(id: number, values: StatusFormValue
   return response.data
 }
 
+export async function deleteOcorrencia(id: number) {
+  await api.delete(`/ocorrencias/${id}`)
+}
+
 export async function fetchCategorias() {
   const response = await api.get<PaginatedCategorias>('/categorias', {
     params: {

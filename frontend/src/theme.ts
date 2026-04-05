@@ -1,6 +1,6 @@
-import { createTheme } from '@mui/material/styles'
+import { createTheme, responsiveFontSizes } from '@mui/material/styles'
 
-export const appTheme = createTheme({
+const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
@@ -28,18 +28,26 @@ export const appTheme = createTheme({
   typography: {
     fontFamily: '"Manrope", "Segoe UI", sans-serif',
     h1: {
-      fontSize: '3rem',
+      fontSize: '2.75rem',
       fontWeight: 800,
       letterSpacing: '-0.05em',
+      lineHeight: 1,
     },
     h2: {
-      fontSize: '2rem',
+      fontSize: '2.2rem',
       fontWeight: 800,
       letterSpacing: '-0.04em',
+      lineHeight: 1.05,
     },
     h3: {
       fontSize: '1.5rem',
       fontWeight: 700,
+    },
+    body1: {
+      lineHeight: 1.6,
+    },
+    body2: {
+      lineHeight: 1.5,
     },
     button: {
       fontWeight: 700,
@@ -65,3 +73,5 @@ export const appTheme = createTheme({
     },
   },
 })
+
+export const appTheme = responsiveFontSizes(theme)
