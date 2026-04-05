@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 CPF_DIGITS_RE = re.compile(r"\D")
@@ -36,8 +36,11 @@ def validate_closing_date(
     if closed_at is None:
         return None
 
+    opened_at = normalize_datetime(opened_at)
+    closed_at = normalize_datetime(closed_at)
+
     if opened_at is not None and closed_at < opened_at:
-        raise ValueError("Data de encerramento deve ser maior ou igual a data de abertura.")
+        raise ValueError("A data de encerramento nao pode ser anterior a data de abertura.")
 
     return closed_at
 
@@ -47,3 +50,13 @@ def sanitize_text(value: str) -> str:
     sanitized = SCRIPT_TAG_RE.sub("", sanitized)
     sanitized = HTML_TAG_RE.sub("", sanitized)
     return " ".join(sanitized.split()).strip()
+
+
+def normalize_datetime(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+
+    return value.astimezone(timezone.utc)

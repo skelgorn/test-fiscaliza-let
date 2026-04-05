@@ -28,19 +28,22 @@ class OcorrenciaBase(BaseModel):
 
 
 class OcorrenciaCreate(OcorrenciaBase):
-    data_abertura: datetime | None = None
-
-    @model_validator(mode="after")
-    def validate_dates(self):
-        validate_closing_date(self.data_abertura, self.data_encerramento)
-        return self
+    pass
 
 
 class OcorrenciaUpdate(BaseModel):
+    cpf_cidadao: str | None = Field(default=None, min_length=11, max_length=14)
     descricao: str | None = Field(default=None, min_length=5, max_length=5000)
     categoria_id: int | None = Field(default=None, gt=0)
     prioridade_id: int | None = Field(default=None, gt=0)
     data_encerramento: datetime | None = None
+
+    @field_validator("cpf_cidadao")
+    @classmethod
+    def validate_optional_cpf_value(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return validate_cpf(value)
 
     @field_validator("descricao")
     @classmethod
@@ -52,6 +55,11 @@ class OcorrenciaUpdate(BaseModel):
         if len(sanitized) < 5:
             raise ValueError("Descricao deve ter ao menos 5 caracteres.")
         return sanitized
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        validate_closing_date(None, self.data_encerramento)
+        return self
 
 
 class OcorrenciaStatusUpdate(BaseModel):

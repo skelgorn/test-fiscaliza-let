@@ -90,12 +90,15 @@ def list_ocorrencias(
 def create_ocorrencia(db: Session, payload: OcorrenciaCreate) -> Ocorrencia:
     ensure_reference_exists(db, payload.categoria_id, payload.prioridade_id)
 
+    opened_at = datetime.now(timezone.utc)
+    validate_closing_date(opened_at, payload.data_encerramento)
+
     ocorrencia = Ocorrencia(
         cpf_cidadao=payload.cpf_cidadao,
         descricao=payload.descricao,
         categoria_id=payload.categoria_id,
         prioridade_id=payload.prioridade_id,
-        data_abertura=payload.data_abertura,
+        data_abertura=opened_at,
         data_encerramento=payload.data_encerramento,
         status=StatusEnum.aberta,
     )
